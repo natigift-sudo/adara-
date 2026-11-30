@@ -102,9 +102,20 @@ jobs:
         id: key
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSPASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KSALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -n "$KS" ]; then
-            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/adara.keystore"
+            # Remove spaces, line breaks and quotes that are often added when the secret is pasted
+            printf '%s' "$KS" | tr -d ' \n\r\t"' > "$RUNNER_TEMP/ks.b64"
+            if ! base64 -d "$RUNNER_TEMP/ks.b64" > "$RUNNER_TEMP/adara.keystore" 2>/dev/null; then
+              echo "::error::The secret ANDROID_KEYSTORE_BASE64 is not valid. It must contain ONLY the single long line from the file keystore-base64.txt (letters, numbers, + / =), not the text from SECRETS-TO-ADD.txt. Open keystore-base64.txt in Notepad, select all, copy, and paste it as the secret value again."
+              exit 1
+            fi
+            if ! keytool -list -keystore "$RUNNER_TEMP/adara.keystore" -storepass "$KSPASS" -alias "${KSALIAS:-adara}" > /dev/null 2>&1; then
+              echo "::error::The signing key file was read, but the password or alias does not match. Check ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD (both are the same password from SECRETS-TO-ADD.txt, with no spaces) and ANDROID_KEY_ALIAS (adara)."
+              exit 1
+            fi
             echo "ADARA_KEYSTORE_PATH=$RUNNER_TEMP/adara.keystore" >> "$GITHUB_ENV"
             echo "has_key=true" >> "$GITHUB_OUTPUT"
           else
