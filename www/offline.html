@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<title>Adara — offline</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070b14;color:#e2e8f0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Ethiopic",sans-serif;padding:24px;text-align:center}
+  main{max-width:380px}
+  img{width:96px;height:96px;border-radius:50%}
+  h1{font-size:20px;margin:18px 0 6px;color:#fff}
+  p{margin:0 0 8px;color:#94a3b8;font-size:14px;line-height:1.5}
+  button{margin-top:18px;background:#10b981;color:#052e22;border:0;border-radius:10px;padding:12px 26px;font-size:15px;font-weight:600}
+  [data-l]{display:none}
+  body.hasdata{display:block;padding:0;text-align:left}
+  #saved{display:none;max-width:640px;margin:0 auto;padding:0 0 84px}
+  .top{position:sticky;top:0;z-index:5;background:#070b14;padding:12px 16px 8px;border-bottom:1px solid #1e293b}
+  .hd{display:flex;align-items:center;gap:12px}
+  .hd img{width:40px;height:40px}
+  .hd b{color:#fff;font-size:15px;display:block}
+  .note{font-size:12px;color:#fbbf24;margin:2px 0 0}
+  .ro{margin:8px 0 0;font-size:12px;color:#94a3b8}
+  .body{padding:8px 16px}
+  h2{font-size:14px;color:#fff;margin:18px 0 8px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#0b1220;border-top:1px solid #1e293b;padding-bottom:env(safe-area-inset-bottom)}
+  .tabs button{flex:1;margin:0;background:transparent;color:#94a3b8;border:0;border-radius:0;padding:12px 2px;font-size:12px;font-weight:600}
+  .tabs button.on{color:#34d399;box-shadow:inset 0 2px 0 #34d399}
+  .card{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin:0 0 8px}
+  .card b{color:#fff;font-size:14px}.card span{display:block;color:#94a3b8;font-size:12px;margin-top:2px}
+  .pill{display:inline-block !important;background:#064e3b;color:#6ee7b7 !important;border-radius:999px;padding:1px 8px;font-size:11px !important;margin:0 0 0 6px !important}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px}
+  .stat b{display:block;font-size:24px;color:#fff}.stat span{font-size:12px;color:#94a3b8}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #1e293b;font-size:14px}
+  .kv span{color:#94a3b8}.kv b{color:#fff;text-align:right}
+  .doc p,.doc li{color:#cbd5e1;font-size:13px;line-height:1.55;margin:0 0 6px}
+  .doc ul{margin:0 0 8px;padding-left:20px}
+  .doc h3{font-size:14px;color:#fff;margin:14px 0 6px}
+  .lead{color:#94a3b8;font-size:13px;margin:0 0 8px}
+  .row2{display:flex;gap:8px;margin-top:18px}.row2 button{margin:0;padding:10px 16px;font-size:13px}
+  button.ghost{background:transparent;border:1px solid #334155;color:#cbd5e1}
+  .lock{color:#64748b;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+  <img src="/logo.png" alt="Adara">
+  <div data-l="en"><h1>You're offline</h1><p>Adara needs an internet connection to show your items, orders and payments. Check your connection and try again.</p><button class="retry">Try again</button></div>
+  <div data-l="am"><h1>ከመስመር ውጭ ነዎት</h1><p>አዳራ ዕቃዎችዎን፣ ትዕዛዞችዎን እና ክፍያዎችዎን ለማሳየት የበይነመረብ ግንኙነት ያስፈልገዋል። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።</p><button class="retry">እንደገና ሞክር</button></div>
+  <div data-l="om"><h1>Toora interneetii irra hin jirtu</h1><p>Adara meeshaalee, ajajoota fi kaffaltii keessan agarsiisuuf toora interneetii barbaada. Walqunnamtii keessan ilaalaa irra deebi'anii yaalaa.</p><button class="retry">Irra deebi'ii yaali</button></div>
+</main>
+<div id="saved" aria-live="polite"></div>
+<script>
+(function () {
+  // Language: what the member chose in the app (saved with the copy), else the phone's language, else English.
+  var saved = null; try { saved = localStorage.getItem("adaraa_lang"); } catch (e) {}
+  var L = ["en", "am", "om"];
+  function pick(s) { return [s && s.lang, saved, (navigator.language || "en").slice(0, 2)].filter(function (x) { return L.indexOf(x) >= 0; })[0] || "en"; }
+  var l = pick(null);
+  function showPlain() { var d = document.querySelector('[data-l="' + l + '"]'); if (d) d.style.display = "block"; }
+  var isLocal = location.hostname === "localhost" || location.protocol === "capacitor:";
+  function retry() { if (isLocal) location.href = "/"; else location.reload(); }   // inside the app "/" re-opens the website
+  Array.prototype.forEach.call(document.querySelectorAll(".retry"), function (b) { b.onclick = retry; });
+  window.addEventListener("online", retry);
+  showPlain();
+
+  var MAX_AGE = 7 * 24 * 3600 * 1000;
+  var T = {
+    en: { offline:"Offline — saved on this phone", saved:"Saved", ro:"Read only. Posting, paying and chat need internet.", tabs:["Overview","Sender","Traveler / Receiver","Profile","Services"],
+      inprog:"Orders in progress", done:"Finished orders", upcoming:"Next flight", activeItems:"Active items", unread:"Unread notifications", recent:"Recent notifications", none:"Nothing saved here.", noFlight:"No upcoming flight",
+      myItems:"My items", myOrders:"My orders (as sender)", myFlights:"My flights", travOrders:"My orders (as traveler)", reward:"Reward", left:"left", kg:"kg", with:"with",
+      name:"Name", code:"Member code", verif:"Verification", type:"Account type", rating:"Rating", wallet:"Wallet balance", noRating:"No ratings yet", etb:"ETB",
+      fees:"Fees", flat:"Flat fee per order", upTo:"up to", perKg:"Per-kg rate (cheaper of the two applies)", subNote:"Members with an active plan pay no per-order fee.", plans:"Plans", how:"How Adara works", carry:"What can be carried",
+      pl:{MONTHLY:"Monthly",QUARTERLY:"Quarterly (3 months)",BIANNUAL:"Biannual (6 months)",ANNUAL:"Annual (12 months)"}, retry:"Try again", wipe:"Delete saved data from this phone", old:"This copy is old — connect to refresh it.", sep:"·" },
+    am: { offline:"ከመስመር ውጭ — በዚህ ስልክ የተቀመጠ", saved:"የተቀመጠው", ro:"ለማንበብ ብቻ። መለጠፍ፣ መክፈልና ውይይት በይነመረብ ያስፈልጋቸዋል።", tabs:["አጠቃላይ","ላኪ","ተጓዥ / ተቀባይ","መገለጫ","አገልግሎቶች"],
+      inprog:"በሂደት ላይ ያሉ ትዕዛዞች", done:"የተጠናቀቁ ትዕዛዞች", upcoming:"የሚቀጥለው በረራ", activeItems:"ንቁ ዕቃዎች", unread:"ያልተነበቡ ማሳወቂያዎች", recent:"የቅርብ ማሳወቂያዎች", none:"እዚህ የተቀመጠ የለም።", noFlight:"የሚመጣ በረራ የለም",
+      myItems:"ዕቃዎቼ", myOrders:"ትዕዛዞቼ (እንደ ላኪ)", myFlights:"በረራዎቼ", travOrders:"ትዕዛዞቼ (እንደ ተጓዥ)", reward:"ሽልማት", left:"ቀሪ", kg:"ኪ.ግ", with:"ከ",
+      name:"ስም", code:"የአባልነት ቁጥር", verif:"ማረጋገጫ", type:"የመለያ ዓይነት", rating:"ደረጃ", wallet:"የኪስ ቦርሳ ቀሪ", noRating:"እስካሁን ደረጃ የለም", etb:"ብር",
+      fees:"ክፍያዎች", flat:"በትዕዛዝ የተወሰነ ክፍያ", upTo:"እስከ", perKg:"በኪሎ ዋጋ (ርካሹ ይተገበራል)", subNote:"ንቁ ዕቅድ ያላቸው አባላት የትዕዛዝ ክፍያ አይከፍሉም።", plans:"ዕቅዶች", how:"አዳራ እንዴት ይሠራል", carry:"ምን መሸከም ይቻላል",
+      pl:{MONTHLY:"ወርሃዊ",QUARTERLY:"የሦስት ወር",BIANNUAL:"የስድስት ወር",ANNUAL:"ዓመታዊ"}, retry:"እንደገና ሞክር", wipe:"የተቀመጠውን ከዚህ ስልክ ሰርዝ", old:"ይህ ቅጂ የቆየ ነው — ለማደስ ይገናኙ።", sep:"·" },
+    om: { offline:"Toora irraa ala — bilbila kana irratti kuufame", saved:"Kuufame", ro:"Dubbisuuf qofa. Maxxansuu, kaffaluu fi haasa'uun interneetii barbaada.", tabs:["Walii galaa","Ergaa","Imaltuu / Fudhataa","Piroofayilii","Tajaajila"],
+      inprog:"Ajajoota adeemsa irra jiran", done:"Ajajoota xumuraman", upcoming:"Balalii itti aanu", activeItems:"Meeshaalee hojii irra jiran", unread:"Beeksisa hin dubbisamne", recent:"Beeksisa dhiyoo", none:"Asitti homtu hin kuufamne.", noFlight:"Balalii dhufu hin jiru",
+      myItems:"Meeshaalee koo", myOrders:"Ajajoota koo (ergaa ta'ee)", myFlights:"Balalii koo", travOrders:"Ajajoota koo (imaltuu ta'ee)", reward:"Badhaasa", left:"hafe", kg:"kg", with:"waliin",
+      name:"Maqaa", code:"Koodii miseensaa", verif:"Mirkaneessa", type:"Gosa herregaa", rating:"Sadarkaa", wallet:"Hambaa korojoo", noRating:"Sadarkaan hin jiru", etb:"ETB",
+      fees:"Kaffaltii", flat:"Kaffaltii kallattii ajaja tokkoof", upTo:"hanga", perKg:"Gatii kiiloo tokkoof (isa rakkisaa hin taane)", subNote:"Miseensonni karoora hojii irra jiru qaban kaffaltii ajajaa hin kaffalan.", plans:"Karoora", how:"Adara akkamitti hojjeta", carry:"Maal baatamuu danda'a",
+      pl:{MONTHLY:"Ji'aa tokko",QUARTERLY:"Ji'a sadii",BIANNUAL:"Ji'a ja'a",ANNUAL:"Waggaa tokko"}, retry:"Irra deebi'ii yaali", wipe:"Odeeffannoo kuufame bilbila kana irraa haqi", old:"Waraqaan kun moofaadha — haaromsuuf walqunnamaa.", sep:"·" }
+  };
+  var DONE = { DELIVERED: 1, COMPLETED: 1, CANCELLED: 1, RETURNED: 1 };
+  var X;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function pretty(s) { s = String(s || "").replace(/_/g, " ").toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function fmt(d) { try { var x = new Date(d); return isNaN(x) ? (d || "") : x.toLocaleDateString(); } catch (e) { return d || ""; } }
+  function card(title, status, lines) {
+    var c = el("div", "card"), b = el("b", null, title); c.appendChild(b);
+    if (status) b.appendChild(el("span", "pill", pretty(status)));
+    lines.forEach(function (t) { if (t) c.appendChild(el("span", null, t)); });
+    return c;
+  }
+  function section(root, title, rows) {
+    root.appendChild(el("h2", null, title + " (" + rows.length + ")"));
+    if (!rows.length) root.appendChild(el("p", null, X.none));
+    rows.forEach(function (r) { root.appendChild(r); });
+  }
+  function kv(root, k, v) { var r = el("div", "kv"); r.appendChild(el("span", null, k)); r.appendChild(el("b", null, v)); root.appendChild(r); }
+  function stat(label, n) { var s = el("div", "stat"); s.appendChild(el("b", null, String(n))); s.appendChild(el("span", null, label)); return s; }
+  function orderCard(o) { return card(o.title || "—", o.status, [(o.other ? X.with + " " + o.other : ""), o.rewardEtb != null ? X.reward + ": " + o.rewardEtb + " " + X.etb : "", fmt(o.createdAt)]); }
+  function noteCard(n) { return card(n.title || "", null, [n.message, fmt(n.createdAt)]); }
+
+  function tabOverview(root, s) {
+    var orders = s.orders || [], flights = s.flights || [], items = s.items || [], notes = s.notifications || [];
+    var prog = orders.filter(function (o) { return !DONE[o.status]; }).length, fin = orders.length - prog;
+    var today = new Date().toISOString().slice(0, 10);
+    var up = flights.filter(function (f) { return f.date >= today && f.status !== "CANCELLED"; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+    var act = items.filter(function (i) { return !DONE[i.status] && i.status !== "EXPIRED" && i.status !== "REMOVED"; }).length;
+    var unread = notes.filter(function (n) { return !n.read; }).length;
+    var g = el("div", "grid"); g.appendChild(stat(X.inprog, prog)); g.appendChild(stat(X.done, fin)); g.appendChild(stat(X.activeItems, act)); g.appendChild(stat(X.unread, unread)); root.appendChild(g);
+    root.appendChild(el("h2", null, X.upcoming));
+    root.appendChild(up ? card(up.origin + " → " + up.destination, up.status, [fmt(up.date), up.capacityKg != null ? up.capacityKg + " " + X.kg : ""]) : el("p", null, X.noFlight));
+    root.appendChild(el("h2", null, X.recent));
+    if (!notes.length) root.appendChild(el("p", null, X.none));
+    notes.slice(0, 5).forEach(function (n) { root.appendChild(noteCard(n)); });
+  }
+  function tabSender(root, s) {
+    section(root, X.myItems, (s.items || []).map(function (i) { return card(i.title || "—", i.status, [i.origin + " → " + i.destination, i.rewardEtb != null ? X.reward + ": " + i.rewardEtb + " " + X.etb : "", i.stockLeft != null && i.stockTotal != null ? i.stockLeft + "/" + i.stockTotal + " " + X.left : ""]); }));
+    section(root, X.myOrders, (s.orders || []).filter(function (o) { return o.role === "sender"; }).map(orderCard));
+  }
+  function tabTraveler(root, s) {
+    section(root, X.myFlights, (s.flights || []).map(function (f) { return card(f.origin + " → " + f.destination, f.status, [fmt(f.date), f.capacityKg != null ? f.capacityKg + " " + X.kg + (f.usedKg != null ? " (" + f.usedKg + " " + X.kg + ")" : "") : ""]); }));
+    section(root, X.travOrders, (s.orders || []).filter(function (o) { return o.role === "traveler"; }).map(orderCard));
+  }
+  function tabProfile(root, s) {
+    var p = s.profile || { name: s.user && s.user.name };
+    kv(root, X.name, p.name || "—"); kv(root, X.code, p.memberCode || "—"); kv(root, X.verif, pretty(p.kycStatus) || "—"); kv(root, X.type, pretty(p.accountType) || "—");
+    kv(root, X.rating, p.rating != null && p.ratingCount ? p.rating + " / 5 (" + p.ratingCount + ")" : X.noRating);
+    kv(root, X.wallet, p.walletEtb != null ? p.walletEtb + " " + X.etb : "—");
+  }
+  function docBlock(root, title, d) {
+    if (!d) return;
+    var box = el("div", "doc"); box.appendChild(el("h2", null, title)); if (d.lead) box.appendChild(el("p", "lead", d.lead));
+    (d.blocks || []).forEach(function (b) {
+      if (b.h) box.appendChild(el("h3", null, b.h));
+      (b.p || []).forEach(function (t) { box.appendChild(el("p", null, t)); });
+      if (b.ul && b.ul.length) { var u = el("ul"); b.ul.forEach(function (t) { u.appendChild(el("li", null, t)); }); box.appendChild(u); }
+    });
+    root.appendChild(box);
+  }
+  function tabServices(root, s) {
+    var sv = s.services;
+    if (!sv) { root.appendChild(el("p", null, X.none)); return; }
+    var pr = sv.pricing;
+    if (pr && pr.config) {
+      root.appendChild(el("h2", null, X.fees));
+      kv(root, X.flat, pr.config.flatTripFeeEtb + " " + X.etb + " (" + X.upTo + " " + pr.config.flatTripMaxKg + " " + X.kg + ")");
+      kv(root, X.perKg, pr.config.meteredRatePerKgEtb + " " + X.etb);
+      root.appendChild(el("p", "lock", X.subNote));
+      root.appendChild(el("h2", null, X.plans));
+      (pr.plans || []).forEach(function (p) { kv(root, (X.pl && X.pl[p.cycle]) || p.label, p.priceEtb + " " + X.etb); });
+    }
+    var pg = sv.pages || {};
+    if (pg.how) docBlock(root, X.how, pg.how[l] || pg.how.en);
+    if (pg.carry) docBlock(root, X.carry, pg.carry[l] || pg.carry.en);
+  }
+
+  var TABS = [tabOverview, tabSender, tabTraveler, tabProfile, tabServices];
+  function render(s, startTab) {
+    l = pick(s); X = T[l]; document.documentElement.lang = l;
+    var root = document.getElementById("saved"); root.textContent = "";
+    var top = el("div", "top"), hd = el("div", "hd"), im = el("img"); im.src = "/logo.png"; im.alt = "Adara"; hd.appendChild(im);
+    var ht = el("div"); ht.appendChild(el("b", null, X.offline));
+    var age = Date.now() - s.savedAt;
+    ht.appendChild(el("p", "note", X.saved + " " + new Date(s.savedAt).toLocaleString() + (age > 2 * 24 * 3600 * 1000 ? " · " + X.old : ""))); hd.appendChild(ht); top.appendChild(hd);
+    top.appendChild(el("p", "ro", X.ro)); root.appendChild(top);
+    var body = el("div", "body"); root.appendChild(body);
+    var nav = el("div", "tabs"); root.appendChild(nav);
+    function go(i) {
+      body.textContent = ""; TABS[i](body, s);
+      if (i === 3) { var row = el("div", "row2"); var b1 = el("button", null, X.retry); b1.onclick = retry; row.appendChild(b1); var b2 = el("button", "ghost", X.wipe); b2.onclick = wipe; row.appendChild(b2); body.appendChild(row); }
+      Array.prototype.forEach.call(nav.children, function (b, k) { b.className = k === i ? "on" : ""; });
+      window.scrollTo(0, 0);
+    }
+    X.tabs.forEach(function (t, i) { var b = el("button", null, t); b.onclick = function () { go(i); }; nav.appendChild(b); });
+    document.querySelector("main").style.display = "none"; root.style.display = "block"; document.body.className = "hasdata";
+    go(startTab || 0);
+  }
+  function wipe() {
+    try { indexedDB.deleteDatabase("adara-offline"); } catch (e) {}
+    try { var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences; if (P) P.remove({ key: "adara_snapshot" }); } catch (e) {}
+    location.reload();
+  }
+  function ok(s) { return s && s.v === 2 && Date.now() - s.savedAt < MAX_AGE; }
+
+  // Where the copy is read from: the Android app's own storage first (the page bundled in the app cannot see the website's
+  // browser storage), then the browser storage of the website (installed web app).
+  function fromNative(cb) {
+    try {
+      var C = window.Capacitor, P = C && C.Plugins && C.Plugins.Preferences;
+      var get = P && P.get ? P.get({ key: "adara_snapshot" }) : (C && C.nativePromise ? C.nativePromise("Preferences", "get", { key: "adara_snapshot" }) : null);
+      if (!get) return cb(null);
+      get.then(function (r) { var s = null; try { s = r && r.value ? JSON.parse(r.value) : null; } catch (e) {} cb(ok(s) ? s : null); }, function () { cb(null); });
+    } catch (e) { cb(null); }
+  }
+  function fromIdb(cb) {
+    try {
+      var rq = indexedDB.open("adara-offline", 1);
+      rq.onupgradeneeded = function () { rq.transaction.abort(); };   // the app creates it; never create an empty one here
+      rq.onerror = function () { cb(null); };
+      rq.onsuccess = function () {
+        var db = rq.result;
+        try { var g = db.transaction("kv", "readonly").objectStore("kv").get("snapshot"); g.onsuccess = function () { db.close(); cb(ok(g.result) ? g.result : null); }; g.onerror = function () { db.close(); cb(null); }; }
+        catch (e) { db.close(); cb(null); }
+      };
+    } catch (e) { cb(null); }
+  }
+  // The native bridge may take a moment to appear on a freshly opened page.
+  var tries = 0;
+  (function start() {
+    fromNative(function (s) {
+      if (s) return render(s);
+      fromIdb(function (s2) {
+        if (s2) return render(s2);
+        if (!(window.Capacitor && window.Capacitor.Plugins) && ++tries < 5) return setTimeout(start, 300);
+      });
+    });
+  })();
+})();
+</script>
+</body>
+</html>
