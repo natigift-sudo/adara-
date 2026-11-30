@@ -1,0 +1,108 @@
+name: Build Android app
+
+# Click "Run workflow" (Actions tab) to build. About 10 minutes later the app file is under "Artifacts" on the run page.
+on:
+  workflow_dispatch:
+
+env:
+  # The website address the app opens. Leave the repository variable ADARA_SITE_URL unset to use https://adaraa.com.et;
+  # when the website moves, set it to https://adara.et (Settings -> Secrets and variables -> Actions -> Variables) and run again.
+  ADARA_SITE_URL: ${{ vars.ADARA_SITE_URL }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that every file was uploaded to GitHub
+        run: |
+          missing=0
+          for f in package.json package-lock.json capacitor.config.ts scripts/prepare-android.mjs www/index.html www/offline.html www/logo.png \
+                   assets/icon-only.png assets/icon-foreground.png assets/icon-background.png assets/splash.png assets/splash-dark.png \
+                   assets/notification/ic_stat_adara_mdpi.png assets/notification/ic_stat_adara_hdpi.png assets/notification/ic_stat_adara_xhdpi.png \
+                   assets/notification/ic_stat_adara_xxhdpi.png assets/notification/ic_stat_adara_xxxhdpi.png; do
+            if [ ! -f "$f" ]; then echo "::error::MISSING FILE: $f  - upload it to the repository (drag the whole folder), then run again."; missing=1; fi
+          done
+          if [ "$missing" = "1" ]; then exit 1; fi
+          echo "All files are present."
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install tools
+        run: npm ci
+
+      - name: Create the Android project with Adara's settings
+        run: |
+          npx cap add android
+          node scripts/prepare-android.mjs
+          npm run icons
+
+      - name: Add the Firebase file (only if you provided it - needed for notifications when the app is closed)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "ADARA_PUSH=1" >> "$GITHUB_ENV"
+            echo "Firebase file added: notifications when the app is closed will work."
+          else
+            echo "No Firebase file provided: the app works fully, but without notifications while it is closed."
+          fi
+
+      - name: Link everything together
+        run: npx cap sync android
+
+      - name: Prepare the permanent signing key (only if you created one)
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/adara.keystore"
+            echo "ADARA_KEYSTORE_PATH=$RUNNER_TEMP/adara.keystore" >> "$GITHUB_ENV"
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing key yet. This app is signed with a temporary key, so members could NOT update it later without removing it first. Run 'Create signing key (one time only)', add the four secrets, then build again before giving the app to members."
+          fi
+
+      - name: Build
+        working-directory: android
+        env:
+          ADARA_VERSION_CODE: ${{ github.run_number }}
+          ADARA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ADARA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ADARA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ "${{ steps.key.outputs.has_key }}" = "true" ]; then
+            ./gradlew assembleRelease bundleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
+
+      - name: Collect the app files
+        run: |
+          mkdir out
+          if [ "${{ steps.key.outputs.has_key }}" = "true" ]; then
+            cp android/app/build/outputs/apk/release/*.apk out/Adara.apk
+            cp android/app/build/outputs/bundle/release/*.aab out/Adara-for-Google-Play.aab
+          else
+            cp android/app/build/outputs/apk/debug/*.apk out/Adara.apk
+          fi
+          (cd out && sha256sum * > SHA256.txt && cat SHA256.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Adara-Android
+          path: out/*
+          retention-days: 30
