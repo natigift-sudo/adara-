@@ -12,7 +12,7 @@ const SITE_URL = (process.env.ADARA_SITE_URL || "https://adaraa.com.et").replace
 if (!/^https:\/\/[a-z0-9.-]+$/i.test(SITE_URL)) throw new Error(`ADARA_SITE_URL must look like https://adara.et (got "${SITE_URL}")`);
 
 const config: CapacitorConfig = {
-  appId: "com.adaraa.market",          // permanent once the app is on Google Play / the App Store
+  appId: "et.adara.app",              // permanent once the app is on Google Play / the App Store (matches adara.et)
   appName: "Adara",
   webDir: "www",
   server: {
